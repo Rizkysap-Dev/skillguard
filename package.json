@@ -1,18 +1,51 @@
 {
   "name": "skillguard",
-  "version": "0.1.0",
-  "description": "Deterministic, no-LLM test runner for agent skills and MCP tools.",
+  "version": "0.2.0",
+  "description": "Deterministic, zero-LLM test runner, security linter, fuzzer, and MCP server for Agent Skills and MCP tools.",
   "type": "module",
+  "main": "./src/index.js",
+  "types": "./types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "import": "./src/index.js"
+    },
+    "./mcp": {
+      "import": "./src/mcp/server.js"
+    }
+  },
   "bin": {
     "skillguard": "./src/cli.js"
   },
   "files": [
     "src",
-    "README.md"
+    "types",
+    "README.md",
+    "LICENSE"
   ],
+  "keywords": [
+    "ai-agents",
+    "agent-skills",
+    "mcp",
+    "model-context-protocol",
+    "security",
+    "testing",
+    "deterministic",
+    "sarif",
+    "fuzzer",
+    "linter"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Rizkysap-Dev/skillguard.git"
+  },
+  "homepage": "https://github.com/Rizkysap-Dev/skillguard#readme",
+  "bugs": {
+    "url": "https://github.com/Rizkysap-Dev/skillguard/issues"
+  },
   "scripts": {
-    "test": "node --test tests/*.test.js",
-    "test:ci": "node --test tests/*.test.js && node src/cli.js test fixtures/pass"
+    "test": "node --test",
+    "test:ci": "node --test && node src/cli.js test fixtures/pass && node src/cli.js fuzz fixtures/pass/basic.skillguard.json"
   },
   "engines": {
     "node": ">=20"

@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { isPlainObject, cloneJson } from '../json.js';
-import { LIMITS } from '../schema.js';
+import { LIMITS, validateFixture } from '../schema.js';
 
 const TOOL_NAME_REGEX = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}$/;
 const DANGEROUS_KEYS = new Set(['__proto__', 'prototype', 'constructor']);
@@ -50,15 +50,13 @@ function assertSafeObjectTree(value, path = 'manifest', depth = 0) {
 }
 
 /**
- * Safely parses raw JSON text while detecting explicit "__proto__", "prototype", or "constructor" keys.
+ * Safely parses raw JSON text. Prototype-polluting keys ("__proto__", "prototype",
+ * "constructor") are preserved as own properties by ECMA-262 JSON.parse and checked
+ * structurally by assertSafeObjectTree without false positives on string descriptions.
  */
 function parseSafeJsonString(jsonText) {
   if (Buffer.byteLength(jsonText, 'utf8') > LIMITS.maxFileBytes) {
     throw new McpAdapterError(`manifest exceeds maximum size limit of ${LIMITS.maxFileBytes} bytes`);
-  }
-  // Detect raw "__proto__", "prototype", or "constructor" property keys in JSON text before V8 strips __proto__
-  if (/"(?:__proto__|prototype|constructor)"\s*:/.test(jsonText)) {
-    throw new McpAdapterError('forbidden prototype-polluting key detected in JSON manifest');
   }
   try {
     return JSON.parse(jsonText);
@@ -429,8 +427,12 @@ export function initMcpFixture({ manifestPath, outputPath = null, cwd = process.
   const content = readFileSync(absoluteManifestPath, 'utf8');
   const relativePath = path.relative(cwd, absoluteManifestPath).split(path.sep).join('/');
   const fixture = generateMcpManifestFixture(content, { filePath: relativePath });
+  const validationErrors = validateFixture(fixture);
+  if (validationErrors.length > 0) {
+    throw new McpAdapterError(`generated fixture failed validation: ${validationErrors[0].message}`);
+  }
 
-  const sanitizedTargetName = fixture.target.name.replace(/[^A-Za-z0-9_-]/g, '-').slice(0, 80);
+  const sanitizedTargetName = fixture.target.name.replace(/[^A-Za-z0-9_-]/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'mcp-suite';
   const resolvedOutPath = outputPath
     ? path.resolve(cwd, outputPath)
     : path.resolve(cwd, 'fixtures', 'mcp', `${sanitizedTargetName}.skillguard.json`);
