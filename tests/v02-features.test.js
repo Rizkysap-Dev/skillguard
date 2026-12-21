@@ -189,6 +189,7 @@ name: link-check-skill
 description: Verifies relative reference link detection in SkillGuard linter.
 ---
 
+Inline example \`[label](path/not-checked)\` should be ignored.
 See [missing guide](references/does-not-exist.md) for details.
 `,
     );
@@ -204,6 +205,7 @@ See [missing guide](references/does-not-exist.md) for details.
     assert.equal(sarifRun.status, 0);
     const sarif = JSON.parse(sarifRun.stdout);
     assert.equal(sarif.version, '2.1.0');
+    assert.equal(sarif.runs[0].results.length, 1, 'inline code span link must not trigger SG-STRUCT-001');
     assert.equal(sarif.runs[0].results[0].ruleId, 'SG-STRUCT-001');
   } finally {
     rmSync(temp, { recursive: true, force: true });

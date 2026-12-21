@@ -122,8 +122,9 @@ function findBrokenRelativeLinks(content, baseDir) {
     }
     if (inFence) continue;
 
-    // Markdown links: [text](target)
-    const linkMatches = line.matchAll(/\[[^\]]+\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g);
+    // Strip inline code spans before scanning for real Markdown links
+    const strippedLine = line.replace(/`[^`]*`/g, '');
+    const linkMatches = strippedLine.matchAll(/\[[^\]]+\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g);
     for (const match of linkMatches) {
       const rawTarget = match[1];
       if (
