@@ -44,8 +44,8 @@
     "url": "https://github.com/Rizkysap-Dev/skillguard/issues"
   },
   "scripts": {
-    "test": "node --test tests/*.test.js",
-    "test:ci": "node --test tests/*.test.js && node src/cli.js test fixtures/pass && node src/cli.js fuzz fixtures/pass/basic.skillguard.json"
+    "test": "node --test",
+    "test:ci": "node --test && node src/cli.js test fixtures/pass && node src/cli.js fuzz fixtures/pass/basic.skillguard.json"
   },
   "engines": {
     "node": ">=20"

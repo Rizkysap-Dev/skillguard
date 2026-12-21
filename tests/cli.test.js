@@ -193,7 +193,10 @@ test('does not leak secret-like identifiers or fixture file paths', () => {
 test('sanitizes terminal control characters in case names and file paths', () => {
   const temp = mkdtempSync(path.join(tmpdir(), 'skillguard-control-'));
   try {
-    const file = path.join(temp, '\u001b[2Jevil.skillguard.json');
+    // Windows NTFS disallows ASCII control chars (< 0x20) in filenames; use bidi override there.
+    const unsafeChar = process.platform === 'win32' ? '\u202e' : '\u001b';
+    const expectedEscaped = process.platform === 'win32' ? /\\u202e/ : /\\u001b/;
+    const file = path.join(temp, `${unsafeChar}[2Jevil.skillguard.json`);
     writeFileSync(
       file,
       JSON.stringify({
@@ -211,8 +214,8 @@ test('sanitizes terminal control characters in case names and file paths', () =>
     );
     const result = runCli(['test', file]);
     assert.equal(result.status, 0, result.stdout + result.stderr);
-    assert.equal(result.stdout.includes('\u001b'), false);
-    assert.match(result.stdout, /\\u001b/);
+    assert.equal(result.stdout.includes(unsafeChar), false);
+    assert.match(result.stdout, expectedEscaped);
   } finally {
     rmSync(temp, { recursive: true, force: true });
   }

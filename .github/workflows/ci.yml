@@ -45,6 +45,7 @@ jobs:
           test "$code" -eq 2
 
       - name: "Contract: deterministic fuzzer & SARIF output"
+        shell: bash
         run: |
           node src/cli.js fuzz fixtures/pass/basic.skillguard.json --max-cases 100
           node src/cli.js test fixtures/pass --format sarif > /dev/null
