@@ -31,10 +31,10 @@ SkillGuard is a lightweight, airgapped CLI test runner designed specifically for
 ### Quick Terminal Usage:
 ```bash
 # Run all skill fixtures in a directory
-npx skillguard test fixtures/pass
+npx --yes github:Rizkysap-Dev/skillguard test fixtures/pass
 
 # Output machine-readable JSON for dashboards
-npx skillguard test fixtures/ --json
+npx --yes github:Rizkysap-Dev/skillguard test fixtures/ --json
 ```
 
 ### Roadmap & Local LLM Integration:

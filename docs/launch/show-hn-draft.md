@@ -75,7 +75,7 @@ SkillGuard replaces slow, non-deterministic eval loops with a **fast (< 1s), zer
 
 Run in terminal:
 ```bash
-npx skillguard test fixtures/
+npx --yes github:Rizkysap-Dev/skillguard test fixtures/
 ```
 Runs in ~40ms with zero network requests and zero LLM calls.
 

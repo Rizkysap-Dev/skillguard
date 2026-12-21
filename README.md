@@ -9,6 +9,13 @@ Deterministic, zero-LLM test runner, static security linter, adversarial fuzzer,
 [![GitHub stars](https://img.shields.io/github/stars/Rizkysap-Dev/skillguard?style=social)](https://github.com/Rizkysap-Dev/skillguard)
 
 ```bash
+# Run directly from GitHub without cloning (works today, zero npm publish required)
+npx --yes github:Rizkysap-Dev/skillguard --version
+npx --yes github:Rizkysap-Dev/skillguard lint path/to/skills/ --strict
+
+# Or clone locally and run with Node 20+
+git clone https://github.com/Rizkysap-Dev/skillguard.git && cd skillguard
+
 # 1. Run deterministic contract assertions (exit 0 pass / 1 fail / 2 invalid)
 node src/cli.js test fixtures/pass
 node src/cli.js test fixtures/fail/wrong-arguments.skillguard.json
@@ -131,12 +138,14 @@ Connect SkillGuard directly to Antigravity, Claude Code, Cursor, or any MCP host
 {
   "mcpServers": {
     "skillguard": {
-      "command": "node",
-      "args": ["/path/to/skillguard/src/cli.js", "mcp"]
+      "command": "npx",
+      "args": ["--yes", "github:Rizkysap-Dev/skillguard", "mcp"]
     }
   }
 }
 ```
+
+Or point directly to a local clone (`"command": "node", "args": ["/path/to/skillguard/src/cli.js", "mcp"]`).
 
 Exposed tools: `skillguard_test`, `skillguard_lint_skill`, `skillguard_audit_mcp`, `skillguard_init`, `skillguard_fuzz`. See [docs/mcp-server.md](docs/mcp-server.md) for details.
 

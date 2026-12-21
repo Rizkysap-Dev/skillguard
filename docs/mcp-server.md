@@ -22,14 +22,14 @@ Add SkillGuard to your MCP client configuration:
 }
 ```
 
-Or if installed globally / via `npx`:
+Or run directly from GitHub via `npx` (works immediately, zero local clone required):
 
 ```json
 {
   "mcpServers": {
     "skillguard": {
-      "command": "skillguard",
-      "args": ["mcp"]
+      "command": "npx",
+      "args": ["--yes", "github:Rizkysap-Dev/skillguard", "mcp"]
     }
   }
 }
