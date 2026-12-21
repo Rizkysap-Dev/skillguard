@@ -71,6 +71,30 @@ function findSubsetDifference(expected, actual, path) {
   return deepEqual(expected, actual) ? null : { path, expected, actual };
 }
 
+function diffExpectedError(expectError, actual) {
+  if (expectError === undefined) return null;
+  if (expectError === false) {
+    if (actual.error) {
+      return { path: 'error', expected: '<none>', actual: actual.error };
+    }
+    return null;
+  }
+  if (!actual.error) {
+    return { path: 'error', expected: expectError === true ? '<error>' : expectError, actual: undefined };
+  }
+  if (expectError === true) return null;
+  if (expectError.code !== undefined && actual.error.code !== expectError.code) {
+    return { path: 'error.code', expected: expectError.code, actual: actual.error.code };
+  }
+  if (
+    expectError.message !== undefined &&
+    !String(actual.error.message || '').includes(expectError.message)
+  ) {
+    return { path: 'error.message', expected: expectError.message, actual: actual.error.message };
+  }
+  return null;
+}
+
 function diffOne(expected, actual) {
   if (expected.tool !== actual.tool) {
     return {
@@ -79,11 +103,26 @@ function diffOne(expected, actual) {
       actual: actual.tool,
     };
   }
-  if (expected.arguments === undefined) return null;
-  const subset = expected.match === 'subset';
-  return subset
-    ? findSubsetDifference(expected.arguments, actual.arguments, 'arguments')
-    : findDifference(expected.arguments, actual.arguments, 'arguments');
+  if (expected.arguments !== undefined) {
+    const subset = expected.match === 'subset';
+    const argDiff = subset
+      ? findSubsetDifference(expected.arguments, actual.arguments, 'arguments')
+      : findDifference(expected.arguments, actual.arguments, 'arguments');
+    if (argDiff) return argDiff;
+  }
+  const errDiff = diffExpectedError(expected.expectError, actual);
+  if (errDiff) return errDiff;
+  if (expected.expectResult !== undefined) {
+    if (actual.error) {
+      return { path: 'result', expected: expected.expectResult, actual: actual.error };
+    }
+    const subset = expected.match === 'subset';
+    const resDiff = subset
+      ? findSubsetDifference(expected.expectResult, actual.result, 'result')
+      : findDifference(expected.expectResult, actual.result, 'result');
+    if (resDiff) return resDiff;
+  }
+  return null;
 }
 
 function describeDiff(diff) {
@@ -100,21 +139,41 @@ function matches(expected, actual) {
   return diffOne(expected, actual) === null;
 }
 
-export function compareCalls(actual, expected, mode) {
+export function compareCalls(actual, expected, mode, { forbid = [] } = {}) {
   const failures = [];
+
+  if (Array.isArray(forbid) && forbid.length > 0) {
+    const forbiddenSet = new Set(forbid);
+    for (let index = 0; index < actual.length; index += 1) {
+      if (forbiddenSet.has(actual[index].tool)) {
+        failures.push({
+          message: `call ${index + 1}: forbidden tool ${formatName(actual[index].tool)} was invoked`,
+        });
+      }
+    }
+  }
+
   if (mode === 'contains') {
     let start = 0;
     for (let index = 0; index < expected.length; index += 1) {
       let found = -1;
+      let nearest = null;
       for (let cursor = start; cursor < actual.length; cursor += 1) {
-        if (matches(expected[index], actual[cursor])) {
+        const diff = diffOne(expected[index], actual[cursor]);
+        if (diff === null) {
           found = cursor;
           break;
         }
+        if (nearest === null && actual[cursor].tool === expected[index].tool) {
+          nearest = { callNumber: cursor + 1, diff };
+        }
       }
       if (found === -1) {
+        const detail = nearest
+          ? ` (closest call ${nearest.callNumber} differed at ${describeDiff(nearest.diff)})`
+          : '';
         failures.push({
-          message: `missing expected call ${index + 1} (${formatName(expected[index].tool)})`,
+          message: `missing expected call ${index + 1} (${formatName(expected[index].tool)})${detail}`,
         });
       } else {
         start = found + 1;

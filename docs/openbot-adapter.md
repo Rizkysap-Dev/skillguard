@@ -1,8 +1,8 @@
 # OpenBot Skill Adapter Design & Specification
 
-> **Status:** Specification & Design (v0.1.0)<br>
-> **Target:** OpenBot Skill Ecosystem (`SKILL.md`) $\leftrightarrow$ SkillGuard Declarative Fixture Schema (`*.skillguard.json`)<br>
-> **Audience:** OpenBot Agent Authors, Tool Engineers, CI/CD Maintainers
+> **Status:** Specification & Implementation (v0.2.0)<br>
+> **Target:** Agent Skill Ecosystem (`SKILL.md` — Antigravity, Claude Code, Cursor, OpenBot, SapBot) ↔ SkillGuard Declarative Fixture Schema (`*.skillguard.json`)<br>
+> **Audience:** Agent Skill Authors, Tool Engineers, CI/CD Maintainers
 
 ---
 
@@ -60,16 +60,15 @@ SkillGuard mengevaluasi pengujian secara deterministik melalui berkas `*.skillgu
 
 Untuk menjaga integritas teknis dan transparansi implementasi pada rilis saat ini:
 
-### Yang Didukung Saat Ini (v0.1.0)
-1. **Validasi Fixture Deterministik:** Engine SkillGuard memvalidasi dan mengeksekusi berkas `*.skillguard.json` yang memodelkan interaksi OpenBot tools secara offline tanpa egress jaringan.
-2. **Mocking Tools OpenBot:** Mendukung namespace OpenBot seperti `openbot.list_tables`, `openbot.query_data`, `openbot.execute_data`, maupun MCP tools (`openbot_browser.list_tabs`, dsb.).
-3. **Pencocokan Parsial (*Subset Matcher*):** Mendukung verifikasi argumen penting (seperti array parameter SQL atau nama repositori) tanpa terikat pada metadata acak atau ID run.
-4. **Sensor Kredensial Otomatis:** Token, kunci API, dan password yang muncul pada trace panggilan akan otomatis disensor (`[REDACTED]`) pada laporan kegagalan.
+### Yang Didukung Saat Ini (v0.2.0)
+1. **Otomatisasi Ingestion `SKILL.md` (`skillguard init --from-skill`):** Modul `src/adapters/skill.js` (dengan re-export kompatibel di `src/adapters/openbot.js`) mem-parse YAML frontmatter dan mengekstrak referensi tool namespaced (`namespace.tool`, `openbot.*`, `mcp__*`) menjadi fixture v1 tervalidasi dengan proteksi path traversal.
+2. **Static Security & Hygiene Linter (`skillguard lint`):** Memverifikasi frontmatter, karakter Unicode tersembunyi (bidi/zero-width), pola prompt injection, kebocoran secret, link lokal yang putus, serta estimasi token budget.
+3. **Mocking, Negative Assertions & Live Trace Replay:** Mendukung mock `result`/`throws`, `forbid` (larangan pemanggilan tool berbahaya), `expectError`/`expectResult`, serta replay trace asli via `--trace`.
+4. **Sensor Kredensial Otomatis:** Token, kunci API, dan password disensor (`[REDACTED]`) pada laporan human, JSON, dan SARIF.
 
-### Batasan & Hal yang Belum Didukung (Out-of-Scope v0.1.0)
-1. **Tidak Ada LLM-as-a-judge:** SkillGuard v0.1.0 sengaja tidak menjalankan prompt generator atau LLM judge untuk menjamin kecepatan (<1s), biaya $0.00, dan determinisme 100%.
-2. **Tidak Ada Parser Markdown Otomatis Runtime:** SkillGuard v0.1.0 **belum menyediakan compiler otomatis** yang membaca teks naratif `SKILL.md` bebas lalu langsung mengubahnya menjadi JSON fixture di memori tanpa berkas fixture. Penulisan fixture saat ini dilakukan secara deklaratif mengikuti format `*.skillguard.json`. Fitur CLI otomatisasi sintesis fixture (`skillguard adapt <path>`) dialokasikan untuk roadmap v0.2.0.
-3. **Konvensi Karakter Tool:** Nama tool wajib diawali alfanumerik dan hanya boleh mengandung `[A-Za-z0-9_.:-]` dengan panjang maksimal 120 karakter.
+### Batasan yang Disengaja (Out-of-Scope)
+1. **Tidak Ada LLM-as-a-judge:** SkillGuard sengaja tidak menjalankan LLM judge untuk menjamin kecepatan (<1s), biaya $0.00, dan determinisme 100%.
+2. **Konvensi Karakter Tool:** Nama tool wajib diawali alfanumerik dan hanya boleh mengandung `[A-Za-z0-9_.:-]` dengan panjang maksimal 120 karakter.
 
 ---
 

@@ -5,6 +5,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { VERSION } from '../src/version.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CLI = path.join(ROOT, 'src', 'cli.js');
@@ -75,7 +76,7 @@ test('supports a machine-readable JSON report', () => {
   assert.equal(result.status, 0, result.stdout + result.stderr);
   const report = JSON.parse(result.stdout);
   assert.equal(report.result, 'pass');
-  assert.equal(report.skillguard, '0.1.0');
+  assert.equal(report.skillguard, VERSION);
   assert.equal(report.summary.invalid, 0);
   assert.equal(report.summary.failed, 0);
   assert.equal(report.fixtures.length >= 2, true);
@@ -105,7 +106,7 @@ test('shows usage and version without running fixtures', () => {
   assert.match(help.stdout, /Usage:/);
   const version = runCli(['--version']);
   assert.equal(version.status, 0);
-  assert.match(version.stdout, /0\.1\.0/);
+  assert.equal(version.stdout.includes(VERSION), true);
 });
 
 test('fails usage errors with exit code 2', () => {

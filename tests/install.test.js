@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { VERSION } from '../src/version.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
@@ -31,7 +32,7 @@ test('installed npm bin runs, reports version, and honors exit codes', () => {
     assert.notEqual(statSync(bin).mode & 0o111, 0, 'installed bin must be executable');
     const version = spawnSync(bin, ['--version'], { encoding: 'utf8', timeout: 15000 });
     assert.equal(version.status, 0, version.stderr);
-    assert.match(version.stdout, /0\.1\.0/);
+    assert.equal(version.stdout.includes(VERSION), true, version.stdout);
 
     const pass = spawnSync(bin, ['test', path.join(ROOT, 'fixtures', 'pass')], {
       encoding: 'utf8',

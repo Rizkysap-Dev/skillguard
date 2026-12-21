@@ -19,8 +19,8 @@ const TOOL_DEF_KEYS = new Set(['result', 'throws']);
 const THROW_KEYS = new Set(['message', 'code']);
 const CASE_KEYS = new Set(['name', 'description', 'calls', 'expect']);
 const CALL_KEYS = new Set(['tool', 'arguments']);
-const EXPECT_KEYS = new Set(['mode', 'calls']);
-const EXPECTED_CALL_KEYS = new Set(['tool', 'arguments', 'match']);
+const EXPECT_KEYS = new Set(['mode', 'calls', 'forbid']);
+const EXPECTED_CALL_KEYS = new Set(['tool', 'arguments', 'match', 'expectError', 'expectResult']);
 const MATCH_MODES = new Set(['exact', 'subset']);
 const EXPECT_MODES = new Set(['exact', 'contains']);
 const TARGET_KINDS = new Set(['skill', 'mcp-tool']);
@@ -33,9 +33,12 @@ function error(path, message) {
 
 function checkJsonValue(value, path, depth, ctx, errors) {
   ctx.nodes += 1;
-  if (ctx.nodes > LIMITS.maxNodes && !ctx.nodeLimitReported) {
-    ctx.nodeLimitReported = true;
-    errors.push(error(path, `fixture exceeds the maximum of ${LIMITS.maxNodes} JSON values`));
+  if (ctx.nodes > LIMITS.maxNodes) {
+    if (!ctx.nodeLimitReported) {
+      ctx.nodeLimitReported = true;
+      errors.push(error(path, `fixture exceeds the maximum of ${LIMITS.maxNodes} JSON values`));
+    }
+    return;
   }
   if (depth > LIMITS.maxDepth) {
     errors.push(error(path, `value exceeds the maximum object/array depth of ${LIMITS.maxDepth}`));
@@ -131,7 +134,17 @@ function validateThrows(throws, path, errors) {
   }
   checkAllowedKeys(throws, THROW_KEYS, path, errors);
   checkString(throws.message, `${path}.message`, errors, { max: 2000 });
-  if (throws.code !== undefined) checkString(throws.code, `${path}.code`, errors, { max: 200, noControl: true });
+  if (throws.code !== undefined) {
+    if (typeof throws.code === 'number') {
+      if (!Number.isInteger(throws.code) || !Number.isSafeInteger(throws.code)) {
+        errors.push(error(`${path}.code`, 'must be a safe integer or string'));
+      }
+    } else if (typeof throws.code === 'string') {
+      checkString(throws.code, `${path}.code`, errors, { max: 200, noControl: true });
+    } else {
+      errors.push(error(`${path}.code`, 'must be a string or safe integer'));
+    }
+  }
 }
 
 function validateTools(tools, errors) {
@@ -200,6 +213,52 @@ function validateExpectedCall(call, path, toolNames, errors) {
     errors.push(error(`${path}.match`, `must be one of: ${[...MATCH_MODES].join(', ')}`));
   }
   if (call.arguments !== undefined) validateArguments(call.arguments, `${path}.arguments`, errors);
+  if (call.expectError !== undefined) {
+    validateExpectedError(call.expectError, `${path}.expectError`, errors);
+  }
+  if (call.expectError !== undefined && call.expectError !== false && call.expectResult !== undefined) {
+    errors.push(error(path, 'cannot specify both "expectError" and "expectResult"'));
+  }
+}
+
+function validateExpectedError(expectError, path, errors) {
+  if (typeof expectError === 'boolean') return;
+  if (!isPlainObject(expectError)) {
+    errors.push(error(path, 'must be a boolean or an object'));
+    return;
+  }
+  checkAllowedKeys(expectError, THROW_KEYS, path, errors);
+  if (expectError.message !== undefined) {
+    checkString(expectError.message, `${path}.message`, errors, { max: 2000 });
+  }
+  if (expectError.code !== undefined) {
+    if (typeof expectError.code === 'number') {
+      if (!Number.isInteger(expectError.code) || !Number.isSafeInteger(expectError.code)) {
+        errors.push(error(`${path}.code`, 'must be a safe integer or string'));
+      }
+    } else if (typeof expectError.code === 'string') {
+      checkString(expectError.code, `${path}.code`, errors, { max: 200, noControl: true });
+    } else {
+      errors.push(error(`${path}.code`, 'must be a string or safe integer'));
+    }
+  }
+}
+
+function validateForbid(forbid, path, errors) {
+  if (!Array.isArray(forbid)) {
+    errors.push(error(path, 'must be an array'));
+    return;
+  }
+  if (forbid.length > LIMITS.maxCalls) {
+    errors.push(error(path, `must not contain more than ${LIMITS.maxCalls} entries`));
+  }
+  forbid.forEach((toolName, index) => {
+    const itemPath = `${path}[${index}]`;
+    if (!checkString(toolName, itemPath, errors, { max: 120, noControl: true })) return;
+    if (!TOOL_NAME.test(toolName)) {
+      errors.push(error(itemPath, 'tool name must match [A-Za-z0-9][A-Za-z0-9_.:-]{0,119}'));
+    }
+  });
 }
 
 function validateExpect(expect, path, toolNames, errors) {
@@ -210,6 +269,9 @@ function validateExpect(expect, path, toolNames, errors) {
   checkAllowedKeys(expect, EXPECT_KEYS, path, errors);
   if (expect.mode !== undefined && !EXPECT_MODES.has(expect.mode)) {
     errors.push(error(`${path}.mode`, `must be one of: ${[...EXPECT_MODES].join(', ')}`));
+  }
+  if (expect.forbid !== undefined) {
+    validateForbid(expect.forbid, `${path}.forbid`, errors);
   }
   if (expect.calls === undefined) return;
   if (!Array.isArray(expect.calls)) {
